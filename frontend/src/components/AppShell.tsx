@@ -14,6 +14,7 @@ const nav = [
   { href: '/crm', labelKey: 'nav.crm' },
   { href: '/post-sales', labelKey: 'nav.postSales' },
   { href: '/orders', labelKey: 'nav.orders' },
+  { href: '/admin/mindmap', labelKey: 'nav.mindmap' },
   { href: '/admin/mail', labelKey: 'nav.mailing' },
   { href: '/admin/calendar', labelKey: 'nav.calendar' },
   { href: '/ia-pulse', labelKey: 'nav.iaPulse' },

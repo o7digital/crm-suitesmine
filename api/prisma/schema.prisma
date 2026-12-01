@@ -10,6 +10,7 @@ datasource db {
 }
 
 model Tenant {
+  editorialDocuments EditorialDocument[]
   id                 String   @id @default(uuid())
   name               String
   logoDataUrl        String?
@@ -486,4 +487,16 @@ enum PostSalesPriority {
   medium
   high
   urgent
+}
+
+model EditorialDocument {
+  tenantId String
+  id String
+  kind String
+  revision Int @default(1)
+  data Json
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  @@id([tenantId, id])
+  @@index([tenantId, kind], map: "EditorialDocument_tenant_kind")
 }

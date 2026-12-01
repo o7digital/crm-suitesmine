@@ -1,3 +1,4 @@
+import {EditorialModule} from './editorial/editorial.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
@@ -25,7 +26,7 @@ import { LegalModule } from './legal/legal.module';
 import { BillingModule } from './billing/billing.module';
 
 @Module({
-  imports: [
+  imports: [EditorialModule,
     ConfigModule.forRoot({ isGlobal: true }),
     FxModule,
     IaModule,
