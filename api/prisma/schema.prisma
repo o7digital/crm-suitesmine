@@ -10,6 +10,7 @@ datasource db {
 }
 
 model Tenant {
+  editorialAccess EditorialAccess?
   editorialDocuments EditorialDocument[]
   id                 String   @id @default(uuid())
   name               String
@@ -499,4 +500,13 @@ model EditorialDocument {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   @@id([tenantId, id])
   @@index([tenantId, kind], map: "EditorialDocument_tenant_kind")
+}
+
+model EditorialAccess {
+  tenantId String @id
+  status String
+  paymentReference String?
+  updatedBy String
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }

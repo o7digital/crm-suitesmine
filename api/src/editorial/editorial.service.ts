@@ -2,18 +2,20 @@ import {BadRequestException,ConflictException,Injectable,NotFoundException} from
 import {PrismaService} from '../prisma/prisma.service';
 import {z} from 'zod';
 import {mapSchema} from './schema';
+import {EditorialAccessService} from './access.service';
 const draftSchema=z.object({id:z.string().uuid(),revision:z.number().int().min(0).default(0),kind:z.enum(['article','social']),title:z.string().trim().min(1).max(150),body:z.string().trim().min(1).max(30000),author:z.string().trim().min(1).max(150)});
 const deletion=z.object({id:z.string().uuid(),revision:z.number().int().positive()});
 type Row={id:string;kind:string;revision:number;data:Record<string,unknown>};
 @Injectable()
 export class EditorialService {
- constructor(private readonly db:PrismaService){}
+ constructor(private readonly db:PrismaService,private readonly access:EditorialAccessService){}
  private validate(input:unknown,kind:'map'|'draft'){
   const result=(kind==='map'?mapSchema:draftSchema).safeParse(input);
   if(!result.success||Buffer.byteLength(JSON.stringify(result.data))>512000)throw new BadRequestException('Revisa las ideas, las conexiones y el tamaño del documento.');
   return result.data;
  }
  async list(tenant:string,kind:'map'|'draft'){
+  await this.access.assertAccess(tenant);
   const rows=await this.db.$queryRaw<Row[]>`SELECT id,kind,revision,data FROM "EditorialDocument" WHERE "tenantId"=${tenant} AND kind=${kind} ORDER BY "updatedAt" DESC`;
   return {[kind==='map'?'maps':'drafts']:rows.map(row=>({...row.data,id:row.id,revision:row.revision}))};
  }
@@ -22,6 +24,7 @@ export class EditorialService {
   return this.db.$transaction(async tx=>{
    const owner=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Tenant" WHERE id=${tenant} FOR UPDATE`;
    if(!owner.length)throw new NotFoundException('Espacio no disponible.');
+   await this.access.assertAccess(tenant,tx);
    const rows=await tx.$queryRaw<Row[]>`SELECT id,kind,revision,data FROM "EditorialDocument" WHERE "tenantId"=${tenant} AND id=${value.id}`;
    const old=rows[0];
    if(old&&old.kind!==kind)throw new ConflictException('El identificador ya está en uso.');
@@ -40,6 +43,7 @@ export class EditorialService {
   const {id,revision}=parsed.data;
   return this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT id FROM "Tenant" WHERE id=${tenant} FOR UPDATE`;
+   await this.access.assertAccess(tenant,tx);
    const count=await tx.$executeRaw`DELETE FROM "EditorialDocument" WHERE "tenantId"=${tenant} AND id=${id} AND kind=${kind} AND revision=${revision}`;
    if(!count)throw new ConflictException('El documento cambió o ya no está disponible.');return {ok:true};
   });
